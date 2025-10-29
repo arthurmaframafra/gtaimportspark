@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Spark Leads - Importação</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" rel="stylesheet">
+    <!-- Fonte Inter do Google -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Biblioteca SheetJS para conversão de planilhas -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        /* Estilos para o widget de tradução */
+        .gtranslate_wrapper {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1000;
+        }
+        
+        .gtranslate_wrapper select {
+            padding: 8px 12px;
+            border-radius: 4px;
+            border: 1px solid #ddd;
+            background-color: white;
+            font-size: 14px;
+            cursor: pointer;
+        }
+        
+        .gtranslate_wrapper select:hover {
+            border-color: #2196F3;
+        }
+    </style>
+</head>
+<body>
+    <div class="gtranslate_wrapper"></div>
+    <script>window.gtranslateSettings = {"default_language":"pt","languages":["pt","es","en"],"wrapper_selector":".gtranslate_wrapper","alt_flags":{"en":"usa","pt":"brazil"}}</script>
+    <script src="https://cdn.gtranslate.net/widgets/latest/float.js" defer></script>
+    
+    <div class="main-content">
+        <div class="container">
+            <div class="page-title">
+                <h2>Adicione seus clientes e agentes!</h2>
+                <p>Importe seus dados do Five Rings Portal para começar</p>
+            </div>
+            
+            <!-- Barra de progresso dinâmica - será preenchida via JavaScript -->
+            <div class="progress-bar">
+                <!-- Etapas serão adicionadas dinamicamente -->
+            </div>
+            
+            <div class="form-container">
+                <div class="form-section">
+                    <div class="form-group">
+                            <label>O que você deseja importar hoje? *</label>
+                            <div class="checkbox-group" id="importTypeGroup">
+                                <div class="checkbox-option">
+                                    <input type="checkbox" id="policies-checkbox" name="importTypes" value="policies">
+                                    <label for="policies-checkbox">Apólices</label>
+                                </div>
+                                <div class="checkbox-option">
+                                    <input type="checkbox" id="agents-checkbox" name="importTypes" value="agents">
+                                    <label for="agents-checkbox">Agentes</label>
+                                </div>
+                            </div>
+                        </div>
+                    
+                    <!-- Sub-step: Policy Type Selection (Initially Hidden) -->
+                    <div id="policyTypeStep" style="display: none;">
+                        <div class="form-group">
+                            <label>Como você deseja importar suas apólices? *</label>
+                            <div class="radio-group" id="policyTypeGroup">
+                                <div class="radio-option">
+                                    <input type="radio" id="multiple-policies-option" name="policyType" value="multiple-policies">
+                                    <label for="multiple-policies-option">Múltiplas Apólices</label>
+                                </div>
+                                <div class="radio-option maintenance-mode">
+                                    <input type="radio" id="single-policy-option" name="policyType" value="single-policy" disabled>
+                                    <label for="single-policy-option">
+                                        Apólice Única
+                                    </label>
+                                    <span class="maintenance-badge">Em breve</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Step 2A: Single Policy Form (Initially Hidden) -->
+                    <div class="step" id="singlePolicyStep" style="display: none;">
+                        <div class="form-section">
+                            <h3>Cadastro de Apólice Única</h3>
+                            <p>Preencha as informações do contato e da apólice.</p>
+                            
+                            <!-- Contact Information -->
+                            <div class="form-group-section">
+                                <h4><i class="fas fa-user"></i> Informações do Contato</h4>
+                                
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label for="contactName">Nome *</label>
+                                        <input type="text" id="contactName" name="contactName" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="contactPhone">Telefone *</label>
+                                        <input type="tel" id="contactPhone" name="contactPhone" required>
+                                    </div>
+                                </div>
+                                
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label for="contactEmail">Email *</label>
+                                        <input type="email" id="contactEmail" name="contactEmail" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="contactBirthDate">Data de Nascimento *</label>
+                                        <input type="date" id="contactBirthDate" name="contactBirthDate" required>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Address Information -->
+                            <div class="form-group-section">
+                                <h4><i class="fas fa-map-marker-alt"></i> Endereço</h4>
+                                
+                                <div class="form-row">
+                                    <div class="form-group full-width">
+                                        <label for="contactStreet">Rua *</label>
+                                        <input type="text" id="contactStreet" name="contactStreet" required>
+                                    </div>
+                                </div>
+                                
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label for="contactState">Estado *</label>
+                                        <input type="text" id="contactState" name="contactState" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="contactZipCode">ZIP Code *</label>
+                                        <input type="text" id="contactZipCode" name="contactZipCode" required>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Step 2B: Policy Information Form (Initially Hidden) -->
+                    <div class="step" id="policyInfoStep" style="display: none;">
+                        <div class="form-section">
+                            <h3>Informações da Apólice</h3>
+                            <p>Preencha os dados da apólice e do assegurado.</p>
+                            
+                            <!-- Policy Information -->
+                            <div class="form-group-section">
+                                <h4><i class="fas fa-file-contract"></i> Apólice</h4>
+                                
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label for="policyNumber">Número da Apólice *</label>
+                                        <input type="text" id="policyNumber" name="policyNumber" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="issueDate">Data de Emissão *</label>
+                                        <input type="date" id="issueDate" name="issueDate" required>
+                                    </div>
+                                </div>
+                                
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label for="annualPremium">Annual Premium *</label>
+                                        <input type="number" id="annualPremium" name="annualPremium" step="0.01" min="0" required placeholder="0.00">
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="totalCommission">Comissão Total *</label>
+                                        <input type="number" id="totalCommission" name="totalCommission" step="0.01" min="0" required placeholder="0.00">
+                                    </div>
+                                </div>
+                                
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label for="productCategory">Product Category *</label>
+                                        <select id="productCategory" name="productCategory" required>
+                                            <option value="">Selecione uma categoria</option>
+                                            <option value="Universal">Universal</option>
+                                            <option value="Indexed Universal Life">Indexed Universal Life</option>
+                                            <option value="Term">Term</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="carrier">Carrier *</label>
+                                        <select id="carrier" name="carrier" required>
+                                            <option value="">Selecione um carrier</option>
+                                            <option value="National Life">National Life</option>
+                                            <option value="Pan American">Pan American</option>
+                                            <option value="other">Outro (escrever)</option>
+                                        </select>
+                                        <input type="text" id="carrierOther" name="carrierOther" style="display: none; margin-top: 8px;" placeholder="Digite o nome do carrier">
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Insured Information -->
+                            <div class="form-group-section">
+                                <h4><i class="fas fa-user-shield"></i> Informações do Assegurado</h4>
+                                
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label for="insuredType">Tipo de Assegurado *</label>
+                                        <select id="insuredType" name="insuredType" required>
+                                            <option value="">Selecione o tipo</option>
+                                            <option value="proprio">Próprio</option>
+                                            <option value="filho">Filho(a)</option>
+                                            <option value="esposo">Esposo(a)</option>
+                                            <option value="other">Outro (escrever)</option>
+                                        </select>
+                                        <input type="text" id="insuredTypeOther" name="insuredTypeOther" style="display: none; margin-top: 8px;" placeholder="Digite o tipo de assegurado">
+                                    </div>
+                                </div>
+                                
+                                <!-- Additional Insured Fields (Initially Hidden) -->
+                                <div id="additionalInsuredFields" style="display: none;">
+                                    <div class="form-row">
+                                        <div class="form-group">
+                                            <label for="insuredName">Nome do Assegurado *</label>
+                                            <input type="text" id="insuredName" name="insuredName">
+                                        </div>
+                                        <div class="form-group">
+                                            <label for="insuredBirthDate">Data de Aniversário *</label>
+                                            <input type="date" id="insuredBirthDate" name="insuredBirthDate">
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Step 2C: Documents Upload (Initially Hidden) -->
+                    <div class="step" id="documentsStep" style="display: none;">
+                        <div class="form-section">
+                            <h3>Upload de Documentos</h3>
+                            <p>Faça o upload dos documentos necessários para a apólice.</p>
+                            
+                            <!-- Documents Section -->
+                            <div class="form-group-section">
+                                <h4><i class="fas fa-file-upload"></i> Documentos</h4>
+                                
+                                <div class="form-group">
+                                    <label for="policyDocument">Apólice</label>
+                                    <div class="upload-area" id="policyDocumentArea">
+                                        <div class="upload-icon">
+                                            <i class="fas fa-cloud-upload-alt"></i>
+                                        </div>
+                                        <div class="upload-text">Inserir arquivo da apólice</div>
+                                        <div class="upload-help">Arraste ou clique para selecionar o arquivo da apólice.</div>
+                                        <div class="upload-btn">Escolher arquivo</div>
+                                        <input type="file" id="policyDocument" style="display: none;" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png">
+                                        <div class="file-info" id="policyDocumentInfo"></div>
+                                        <div class="status" id="policyDocumentStatus"></div>
+                                    </div>
+                                </div>
+                                
+                                <div class="form-group">
+                                    <label for="idDocument">ID (Drivers License ou Passaporte)</label>
+                                    <div class="upload-area" id="idDocumentArea">
+                                        <div class="upload-icon">
+                                            <i class="fas fa-cloud-upload-alt"></i>
+                                        </div>
+                                        <div class="upload-text">Inserir ID do contratante</div>
+                                        <div class="upload-help">Arraste ou clique para selecionar o documento de identidade.</div>
+                                        <div class="upload-btn">Escolher arquivo</div>
+                                        <input type="file" id="idDocument" style="display: none;" accept=".pdf,.jpg,.jpeg,.png">
+                                        <div class="file-info" id="idDocumentInfo"></div>
+                                        <div class="status" id="idDocumentStatus"></div>
+                                    </div>
+                                </div>
+                                
+                                <div class="form-group" id="insuredIdGroup" style="display: none;">
+                                    <label for="insuredIdDocument">ID do Assegurado</label>
+                                    <div class="upload-area" id="insuredIdDocumentArea">
+                                        <div class="upload-icon">
+                                            <i class="fas fa-cloud-upload-alt"></i>
+                                        </div>
+                                        <div class="upload-text">Inserir ID do assegurado</div>
+                                        <div class="upload-help">Arraste ou clique para selecionar o documento do assegurado.</div>
+                                        <div class="upload-btn">Escolher arquivo</div>
+                                        <input type="file" id="insuredIdDocument" style="display: none;" accept=".pdf,.jpg,.jpeg,.png">
+                                        <div class="file-info" id="insuredIdDocumentInfo"></div>
+                                        <div class="status" id="insuredIdDocumentStatus"></div>
+                                    </div>
+                                </div>
+                                
+                                <div class="form-group">
+                                    <label for="otherDocuments">Outros Documentos (Opcional)</label>
+                                    <div class="upload-area" id="otherDocumentsArea">
+                                        <div class="upload-icon">
+                                            <i class="fas fa-cloud-upload-alt"></i>
+                                        </div>
+                                        <div class="upload-text">Inserir outros documentos</div>
+                                        <div class="upload-help">Arraste ou clique para selecionar documentos adicionais (opcional).</div>
+                                        <div class="upload-btn">Escolher arquivos</div>
+                                        <input type="file" id="otherDocuments" style="display: none;" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png" multiple>
+                                        <div class="file-info" id="otherDocumentsInfo"></div>
+                                        <div class="status" id="otherDocumentsStatus"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Step 2: Policies (Initially Hidden) -->
+                    <div id="policiesStep" style="display: none;">
+                        <div class="form-group">
+                            <label for="policiesUpload">Apólices * <span class="policies-note">(Apenas apólices "Inforce" serão importadas)</span></label>
+                            <div class="upload-area" id="policiesUploadArea">
+                                <div class="upload-icon">
+                                    <i class="fas fa-cloud-upload-alt"></i>
+                                </div>
+                                <div class="upload-text">Inserir arquivo aqui</div>
+                                <div class="upload-help">Importe seu arquivo de apólices do Five Rings Portal. Arraste ou clique para selecionar.</div>
+                                <div class="upload-btn">Escolher arquivo</div>
+                                <input type="file" id="policiesUpload" style="display: none;" accept=".csv">
+                                <div class="file-info" id="policiesFileInfo"></div>
+                                <div class="status" id="policiesStatus"></div>
+                            </div>
+                        </div>
+                        
+                        <div class="form-group" id="clientsUploadGroup" style="display: none;">
+                            <label for="clientsUpload">Upload de Clientes *</label>
+                            <div class="upload-area" id="clientsUploadArea">
+                                <div class="upload-icon">
+                                    <i class="fas fa-cloud-upload-alt"></i>
+                                </div>
+                                <div class="upload-text">Inserir arquivo aqui</div>
+                                <div class="upload-help">Importe seu arquivo de clientes do Five Rings Portal. Arraste ou clique para selecionar.</div>
+                                <div class="upload-btn">Escolher arquivo</div>
+                                <input type="file" id="clientsUpload" style="display: none;" accept=".csv">
+                                <div class="file-info" id="clientsFileInfo"></div>
+                                <div class="status" id="clientsStatus"></div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Sub-step: Agent Type Selection (Initially Hidden) -->
+                    <div id="agentTypeStep" style="display: none;">
+                        <div class="form-group">
+                            <label>Como você deseja importar seus agentes? *</label>
+                            <div class="radio-group" id="agentTypeGroup">
+                                <div class="radio-option">
+                                    <input type="radio" id="multiple-agents-option" name="agentType" value="multiple-agents">
+                                    <label for="multiple-agents-option">Múltiplos Agentes</label>
+                                </div>
+                                <div class="radio-option maintenance-mode">
+                                    <input type="radio" id="single-agent-option" name="agentType" value="single-agent" disabled>
+                                    <label for="single-agent-option">
+                                        Agente Único
+                                    </label>
+                                    <span class="maintenance-badge">Em breve</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Step 2B: Single Agent Form (Initially Hidden) -->
+                    <div class="step" id="singleAgentStep" style="display: none;">
+                        <div class="form-section">
+                            <h3>Cadastro de Agente Único</h3>
+                            <p>Preencha as informações do agente.</p>
+                            
+                            <!-- Agent Information -->
+                            <div class="form-group-section">
+                                <h4><i class="fas fa-user-tie"></i> Informações do Agente</h4>
+                                
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label for="agentName">Nome *</label>
+                                        <input type="text" id="agentName" name="agentName" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="agentEmail">Email *</label>
+                                        <input type="email" id="agentEmail" name="agentEmail" required>
+                                    </div>
+                                </div>
+                                
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label for="agentPhone">Telefone *</label>
+                                        <input type="tel" id="agentPhone" name="agentPhone" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="agentStartDate">Data de Início *</label>
+                                        <input type="date" id="agentStartDate" name="agentStartDate" required>
+                                    </div>
+                                </div>
+                                
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label for="agentBirthDate">Data de Nascimento *</label>
+                                        <input type="date" id="agentBirthDate" name="agentBirthDate" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="agentCompensationLevel">Nível de Compensação *</label>
+                                        <select id="agentCompensationLevel" name="agentCompensationLevel" required>
+                                            <option value="">Selecione o nível</option>
+                                            <option value="proposed_agent">Proposed Agent</option>
+                                            <option value="studying">Studying</option>
+                                            <option value="agent_45">Agent (45%)</option>
+                                            <option value="district_leader_50">District Leader (50%)</option>
+                                            <option value="division_leader_55">Division Leader (55%)</option>
+                                            <option value="regional_leader_60">Regional Leader (60%)</option>
+                                            <option value="agency_vice_president_65">Agency Vice President (65%)</option>
+                                            <option value="regional_vice_president_70">Regional Vice President (70%)</option>
+                                            <option value="national_vice_president_80">National Vice President (80%)</option>
+                                            <option value="senior_vice_president_85">Senior Vice President (85%)</option>
+                                            <option value="executive_vice_president_90">Executive Vice President (90%)</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+                            
+
+                        </div>
+                    </div>
+                    
+                    <!-- Step 3: Agents (Initially Hidden) -->
+                    <div id="agentsStep" style="display: none;">
+                        <div class="form-group">
+                            <label for="agentsUpload">Upload de Agentes *</label>
+                            <div class="upload-area" id="agentsUploadArea">
+                                <div class="upload-icon">
+                                    <i class="fas fa-cloud-upload-alt"></i>
+                                </div>
+                                <div class="upload-text">Inserir arquivo aqui</div>
+                                <div class="upload-help">Importe seu arquivo de agentes do Five Rings Portal (.xlsx ou .csv). Arraste ou clique para selecionar.</div>
+                                <div class="upload-btn">Escolher arquivo</div>
+                                <input type="file" id="agentsUpload" style="display: none;" accept=".xlsx,.xls,.csv">
+                                <div class="file-info" id="agentsFileInfo"></div>
+                                <div class="status" id="agentsStatus"></div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Confirmation Step (Initially Hidden) -->
+                    <div id="confirmationStep" style="display: none;">
+                        <div class="confirmation-container">
+                            <div class="confirmation-icon">
+                                <i class="fas fa-check-circle"></i>
+                            </div>
+                            <h3>Confirme sua importação</h3>
+                            <p id="confirmationMessage">Você está prestes a importar os seguintes arquivos:</p>
+                            <div class="confirmation-content" id="confirmationContent">
+                                <!-- Content will be populated by JavaScript -->
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="navigation">
+                        <button class="btn btn-outline" id="prevBtn" style="display: none;">
+                            <i class="fas fa-arrow-left"></i> Anterior
+                        </button>
+                        <button class="btn btn-primary btn-next" id="nextBtn">
+                            Próximo <i class="fas fa-arrow-right"></i>
+                        </button>
+                        <button class="btn btn-success btn-confirm" id="confirmBtn" style="display: none;">
+                            <i class="fas fa-upload"></i> Confirmar e Enviar
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="help-section">
+                    <div class="help-box">
+                        <div class="help-title">
+                            <i class="fas fa-info-circle"></i> Artigos Úteis Para Você:
+                        </div>
+                        <div class="help-links">
+                            <a href="https://sparkleads.helpkit.so/five-rings-import/4VhtxrqLj2eUjDvEajWrUn/como-importar-agentes-da-five-rings/4MF7scgGKVF82TnFvmemwK" target="_blank">
+                                <i class="fas fa-play-circle"></i> Como Importar Agentes
+                            </a>
+                            <a href="https://sparkleads.helpkit.so/five-rings-import/4VhtxrqLj2eUjDvEajWrUn/como-importar-clientes-da-five-rings/4MF7scgGKUQkWdwZMf8Sst" target="_blank">
+                                <i class="fas fa-play-circle"></i> Como Importar Clientes
+                            </a>
+                        </div>
+                        <a href="https://portal.fiveringsfinancial.com/account/login" class="portal-btn" target="_blank" style="white-space: nowrap;">
+                            <i class="fas fa-external-link-alt"></i> Portal Five Rings
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <footer>
+        <div class="container">
+            <div class="footer-content">
+                <p>&copy; 2025 Spark Leads. Todos os direitos reservados.</p>
+            </div>
+        </div>
+    </footer>
+    
+    <script src="script.js"></script>
+    
+    <!-- Modais de Notificação -->
+    <div class="modal-overlay" id="modalOverlay">
+        <div class="modal-container">
+            <div class="modal" id="successModal">
+                <div class="modal-header">
+                    <div class="modal-icon success">
+                        <i class="fas fa-check-circle"></i>
+                    </div>
+                    <h3 class="modal-title">Importação Concluída</h3>
+                </div>
+                <div class="modal-content">
+                    <p class="modal-message">Seus dados foram importados com sucesso!</p>
+                </div>
+                <button class="modal-button" id="modalOkButton">OK</button>
+            </div>
+            
+            <div class="modal" id="errorModal">
+                <div class="modal-header">
+                    <div class="modal-icon error">
+                        <i class="fas fa-exclamation-circle"></i>
+                    </div>
+                    <h3 class="modal-title">Atenção</h3>
+                </div>
+                <div class="modal-content">
+                    <p class="modal-message" id="errorMessage">Ocorreu um erro.</p>
+                </div>
+                <button class="modal-button" id="errorModalButton">OK</button>
+            </div>
+            
+            <div class="modal" id="importAlertModal">
+                <div class="modal-header">
+                    <div class="modal-icon warning">
+                        <i class="fas fa-exclamation-triangle"></i>
+                    </div>
+                    <h3 class="modal-title">Alerta</h3>
+                </div>
+                <div class="modal-content">
+                    <div class="alert-message">
+                        <p><strong>Somente apólices com status INFORCE serão exportadas.</strong></p>
+                        <p>Agentes ou Clientes sem registros de telefone ou e-mail serão ignorados, os demais do arquivo seguirão normalmente.</p>
+                    </div>
+                </div>
+                <div class="modal-buttons">
+                    <button class="modal-button modal-button-primary" id="continueImportButton">Continuar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html> 
